@@ -36,6 +36,7 @@
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QWindow>
 
@@ -327,7 +328,9 @@ void MainWindow::buildUi()
     m_tabBar = new QTabBar(m_toolbar);
     m_tabBar->setObjectName(QStringLiteral("ScouterTabs"));
     m_tabBar->setDocumentMode(true);
-    m_tabBar->setTabsClosable(true);
+    // Close buttons are added per tab in openTab(): the built-in one ignores the
+    // pill margin/padding from the stylesheet and sits on the tab edge.
+    m_tabBar->setTabsClosable(false);
     m_tabBar->setMovable(true);
     m_tabBar->setExpanding(true);
     m_tabBar->setElideMode(Qt::ElideMiddle);
@@ -665,6 +668,26 @@ int MainWindow::openTab(const QUrl &url, bool activate, int at)
     m_tabStack->insertWidget(insertAt, page);
     const QString title = url.fileName().isEmpty() ? url.toDisplayString(QUrl::PreferLocalFile) : url.fileName();
     m_tabBar->insertTab(insertAt, title);
+    auto *closeHolder = new QWidget(m_tabBar);
+    auto *closeLayout = new QHBoxLayout(closeHolder);
+    closeLayout->setContentsMargins(0, 0, 10, 0);
+    auto *closeButton = new QToolButton(closeHolder);
+    closeButton->setAutoRaise(true);
+    closeButton->setFocusPolicy(Qt::NoFocus);
+    closeButton->setIcon(QIcon::fromTheme(QStringLiteral("tab-close")));
+    closeButton->setIconSize(QSize(12, 12));
+    closeButton->setFixedSize(18, 18);
+    closeButton->setToolTip(i18n("Close Tab"));
+    closeLayout->addWidget(closeButton);
+    connect(closeButton, &QToolButton::clicked, this, [this, closeHolder]() {
+        for (int i = 0; i < m_tabBar->count(); ++i) {
+            if (m_tabBar->tabButton(i, QTabBar::RightSide) == closeHolder) {
+                closeTab(i);
+                return;
+            }
+        }
+    });
+    m_tabBar->setTabButton(insertAt, QTabBar::RightSide, closeHolder);
     m_tabBar->setVisible(m_tabBar->count() > 1);
     if (activate) {
         m_tabBar->setCurrentIndex(insertAt);
