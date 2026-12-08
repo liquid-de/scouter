@@ -1202,6 +1202,10 @@ void MainWindow::showEmptyContextMenu(const QPoint &pos)
         m_fileItemActions->addActionsTo(&menu, KFileItemActions::MenuActionSource::Services | KFileItemActions::MenuActionSource::Plugins);
     }
     menu.addSeparator();
+    menu.addAction(QIcon::fromTheme(QStringLiteral("edit-copy-path")), i18n("Copy Path"), this, [c]() {
+        const QUrl url = c->url();
+        QApplication::clipboard()->setText(url.isLocalFile() ? url.toLocalFile() : url.toDisplayString(QUrl::PreferLocalFile));
+    });
     menu.addAction(ac->action(QStringLiteral("add_to_places")));
     menu.addAction(QIcon::fromTheme(QStringLiteral("document-properties")), i18n("Properties"), this, [this, c]() {
         KPropertiesDialog::showDialog(c->url(), this);

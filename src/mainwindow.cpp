@@ -32,6 +32,7 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QTabBar>
@@ -107,6 +108,8 @@ MainWindow::MainWindow(const QList<Launch::Tab> &tabs, KFilePlacesModel *places)
     setAttribute(Qt::WA_TranslucentBackground);
     setWindowFlag(Qt::FramelessWindowHint);
     setObjectName(QStringLiteral("ScouterMainWindow"));
+    // Mouse side buttons (Back/Forward) navigate history anywhere in the window.
+    qApp->installEventFilter(this);
     if (!m_places) {
         m_places = new KFilePlacesModel(this);
     }
@@ -568,6 +571,35 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
         }
     }
     KXmlGuiWindow::keyPressEvent(e);
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick) {
+        auto *me = static_cast<QMouseEvent *>(event);
+        const bool back = me->button() == Qt::BackButton;
+        const bool forward = me->button() == Qt::ForwardButton;
+        auto *w = qobject_cast<QWidget *>(watched);
+        if ((back || forward) && w && w->window() == this) {
+            // Prefer the pane under the cursor (split view), else the active one.
+            ViewContainer *c = nullptr;
+            for (QWidget *p = w; p && !c; p = p->parentWidget()) {
+                c = qobject_cast<ViewContainer *>(p);
+            }
+            if (!c) {
+                c = activeContainer();
+            }
+            if (c) {
+                if (back && c->canGoBack()) {
+                    c->goBack();
+                } else if (forward && c->canGoForward()) {
+                    c->goForward();
+                }
+            }
+            return true;
+        }
+    }
+    return KXmlGuiWindow::eventFilter(watched, event);
 }
 
 bool MainWindow::queryClose()
