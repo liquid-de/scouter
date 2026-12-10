@@ -23,3 +23,4 @@ target_include_directories(launchtest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 ecm_add_test(shortcuttest.cpp
     TEST_NAME shortcuttest
     LINK_LIBRARIES Qt6::Test scouter_core)
+set_tests_properties(shortcuttest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

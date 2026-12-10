@@ -181,10 +181,12 @@ private Q_SLOTS:
             }
         }
         QVERIFY(!onName.isNull() && !onIcon.isNull());
-        const auto editorOpen = [view]() {
+        const auto openEditor = [view]() -> QLineEdit * {
             const auto edits = view->findChildren<QLineEdit *>();
-            return std::any_of(edits.begin(), edits.end(), [](QLineEdit *e) { return e->isVisible(); });
+            const auto it = std::find_if(edits.begin(), edits.end(), [](QLineEdit *e) { return e->isVisible(); });
+            return it == edits.end() ? nullptr : *it;
         };
+        const auto editorOpen = [&openEditor]() { return openEditor() != nullptr; };
         const int wait = QApplication::doubleClickInterval() + 150;
 
         // First click only selects (the file was not selected before).
@@ -201,8 +203,11 @@ private Q_SLOTS:
         // Slow second click on the name: rename.
         QTest::qWait(wait);
         QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, onName);
-        QTRY_VERIFY_WITH_TIMEOUT(editorOpen(), wait + 1000);
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        QLineEdit *editor = nullptr;
+        QTRY_VERIFY_WITH_TIMEOUT((editor = openEditor()), wait + 1000);
+        // Escape goes to the editor itself: on a real display the test window need not be
+        // the active one, so QApplication::focusWidget() can be null.
+        QTest::keyClick(editor, Qt::Key_Escape);
         QTRY_VERIFY(!editorOpen());
     }
 
